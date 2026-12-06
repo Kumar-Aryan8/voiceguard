@@ -30,11 +30,11 @@ The suite checks exact-scope consent, revocation, untrusted evidence, false or p
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-On Python 3.14.3, Windows 11 build 26300, Intel64 Family 6 Model 142, 8 logical CPUs, `scripts/benchmark.py` ran 20 warm-ups and 1,000 measured batches at each size. Baseline: six synthetic examples; 10x: 60 repeated examples with unique call IDs. For 6 records: batch latency p50/p95/p99 was 3.632/4.508/5.899 ms and median throughput 1,652 records/s. For 60 records: 10.681/13.669/17.488 ms and 5,618 records/s. Timing includes input read/JSON parse, validation, policy evaluation, and results JSON writing; it excludes summary serialization and temporary-file setup. These are synthetic microbenchmark results, not production accuracy or a 100,000-call/day capacity claim. Docker was unavailable on the measurement host.
+On Python 3.14.3, Windows 11 build 26300, Intel64 Family 6 Model 142, 8 logical CPUs, `scripts/benchmark.py` ran 20 warm-ups and 1,000 measured batches at each size. Baseline: six synthetic examples; 10x: 60 repeated examples with unique call IDs. For 6 records: batch latency p50/p95/p99 was 1.853/2.546/3.000 ms and median throughput 3,238 records/s. For 60 records: 5.160/5.845/6.546 ms and 11,627 records/s. Timing includes input read/JSON parse, validation, policy evaluation, and results JSON writing; it excludes summary serialization and temporary-file setup. These are synthetic microbenchmark results, not production accuracy or a 100,000-call/day capacity claim. Docker was unavailable on the measurement host.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 
-The measured 10x run took 2.94x the median latency; fixed file and process overhead makes this tiny sample unsuitable for capacity extrapolation. At larger batches the exact limits are single-worker evaluation, whole-file `read_text().splitlines()`, accumulated result objects, and repeated event scans in integrity/reference checks. Next steps are streaming JSONL, per-call event indexes, and optional bounded workers with stable input-order output. Real workload profiles must be measured before claiming scale.
+The measured 10x run took 2.78x the median latency; fixed file and process overhead makes this tiny sample unsuitable for capacity extrapolation. At larger batches the exact limits are single-worker evaluation, whole-file `read_text().splitlines()`, accumulated result objects, and repeated event scans in integrity/reference checks. Next steps are streaming JSONL, per-call event indexes, and optional bounded workers with stable input-order output. Real workload profiles must be measured before claiming scale.
 
 ## 8. AI Assistance Audit Log
 
