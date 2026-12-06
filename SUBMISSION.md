@@ -6,7 +6,7 @@
 
 **GitHub Repository Link:** https://github.com/Kumar-Aryan8/voiceguard
 
-**Target Commit Hash:** Set to the frozen implementation commit SHA when submitting.
+**Target Commit Hash:** f52104917cef86686c9f38c49a9385c013ad2f5b
 
 ## 1. Problem Definition
 
