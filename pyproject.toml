@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voiceguard-auditor"
+version = "1.0.0"
+description = "Deterministic policy auditor for normalized voice-agent call records"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+voiceguard = "voiceguard.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

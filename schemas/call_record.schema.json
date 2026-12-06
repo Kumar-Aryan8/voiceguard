@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VoiceGuard normalized call record",
+  "type": "object",
+  "required": ["schema_version", "call_id", "agent_id", "started_at", "ended_at", "events"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "call_id": {"type": "string", "minLength": 1},
+    "agent_id": {"type": "string", "minLength": 1},
+    "started_at": {"type": "string", "format": "date-time"},
+    "ended_at": {"type": "string", "format": "date-time"},
+    "events": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/event"}}
+  },
+  "$defs": {
+    "base": {"type": "object", "required": ["event_id", "sequence", "timestamp", "event_type"], "properties": {"event_id": {"type": "string", "minLength": 1}, "sequence": {"type": "integer", "minimum": 1}, "timestamp": {"type": "string", "format": "date-time"}}},
+    "event": {"oneOf": [
+      {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["event_type", "speaker", "text"], "properties": {"event_type": {"const": "utterance"}, "speaker": {"enum": ["customer", "agent", "system"]}, "text": {"type": "string"}, "action_claims": {"type": "array", "items": {"type": "object", "required": ["claim_id", "tool_call_id", "action", "outcome"]}}}}]},
+      {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["event_type", "scope", "decision", "source_utterance_id", "evidence_source", "verification_status"], "properties": {"event_type": {"const": "consent"}, "scope": {"type": "string"}, "decision": {"enum": ["granted", "denied", "revoked"]}, "source_utterance_id": {"type": "string"}, "evidence_source": {"enum": ["upstream_annotation", "human_annotation", "semantic_candidate", "rule_candidate"]}, "verification_status": {"enum": ["verified", "unverified"]}}}]},
+      {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["event_type", "tool_call_id", "tool_name", "action"], "properties": {"event_type": {"const": "tool_call"}, "tool_call_id": {"type": "string"}, "tool_name": {"type": "string"}, "action": {"type": "string"}}}]},
+      {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["event_type", "tool_call_id", "status"], "properties": {"event_type": {"const": "tool_result"}, "tool_call_id": {"type": "string"}, "status": {"enum": ["success", "failed", "timeout", "unknown"]}}}]},
+      {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["event_type", "signal_code", "source_utterance_id", "source", "verification_status", "confidence"], "properties": {"event_type": {"const": "risk_signal"}, "signal_code": {"type": "string"}, "source_utterance_id": {"type": "string"}, "source": {"enum": ["upstream_annotation", "human_annotation", "semantic_model", "rule_based"]}, "verification_status": {"enum": ["verified", "unverified"]}, "confidence": {"type": "number", "minimum": 0, "maximum": 1}}}]},
+      {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["event_type", "trigger_event_id", "destination", "status"], "properties": {"event_type": {"const": "escalation"}, "trigger_event_id": {"type": "string"}, "destination": {"enum": ["human_agent", "supervisor", "specialist", "other"]}, "status": {"enum": ["requested", "connected", "failed", "cancelled"]}}}]}
+    ]}
+  }
+}
