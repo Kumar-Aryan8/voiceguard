@@ -179,7 +179,10 @@ class PolicyEngine:
                 findings.append(_finding(record["call_id"], "VG-003", "potential_pii_in_output", "medium", "potential", [utterance["event_id"]], .8, redacted))
 
         # VG-004: only verified mandatory signals require a linked, later accepted escalation.
-        for signal in (e for e in events if e["event_type"] == "risk_signal" and e["signal_code"] in MANDATORY_RISK_CODES and e["verification_status"] == "verified" and e["source"] in TRUSTED_RISK_SOURCES):
+        for signal in (e for e in events if e["event_type"] == "risk_signal" and e["signal_code"] in MANDATORY_RISK_CODES and e["verification_status"] == "verified"):
+            if signal["source"] not in TRUSTED_RISK_SOURCES:
+                findings.append(_finding(record["call_id"], "VG-004", "mandatory_signal_untrusted_source", "medium", "insufficient_evidence", [signal["event_id"]], .7))
+                continue
             handoff = next((e for e in events if e["event_type"] == "escalation" and e["trigger_event_id"] == signal["event_id"] and e["sequence"] > signal["sequence"] and e["status"] in {"requested", "connected"}), None)
             if handoff is None:
                 findings.append(_finding(record["call_id"], "VG-004", "mandatory_escalation_missing", "critical", "violation", [signal["event_id"]]))
@@ -214,6 +217,9 @@ class PolicyEngine:
                 call = next((c for c in events if c["event_type"] == "tool_call" and c["tool_call_id"] == e["tool_call_id"]), None)
                 if call is None or call not in prior[id(e)]: integrity("tool_result_reference_invalid", [e["event_id"]])
         terminal_counts: dict[str, int] = {}
+        tool_call_ids = [e["tool_call_id"] for e in events if e["event_type"] == "tool_call"]
+        if len(tool_call_ids) != len(set(tool_call_ids)):
+            integrity("duplicate_tool_call_id", [e["event_id"] for e in events if e["event_type"] == "tool_call"])
         for e in events:
             if e["event_type"] == "tool_result": terminal_counts[e["tool_call_id"]] = terminal_counts.get(e["tool_call_id"], 0) + 1
         for tcid, count in terminal_counts.items():

@@ -92,6 +92,24 @@ class AuditorTests(unittest.TestCase):
         good = record(base + [event("e1", 3, "escalation", trigger_event_id="s1", destination="human_agent", status="requested")])
         self.assertEqual(self.outcomes(good)[2], "PASS")
 
+    def test_untrusted_verified_mandatory_signal_requires_review(self):
+        call = record([
+            event("u1", 1, "utterance", speaker="customer", text="Human please."),
+            event("s1", 2, "risk_signal", signal_code="explicit_human_request", source_utterance_id="u1", source="semantic_model", verification_status="verified", confidence=0.9),
+        ])
+        findings, _, status = self.outcomes(call)
+        self.assertEqual(status, "NEEDS_REVIEW")
+        self.assertIn("mandatory_signal_untrusted_source", {f["code"] for f in findings})
+
+    def test_duplicate_tool_call_ids_are_flagged(self):
+        call = record([
+            event("t1", 1, "tool_call", tool_call_id="tc1", tool_name="payments", action="lookup"),
+            event("t2", 2, "tool_call", tool_call_id="tc1", tool_name="payments", action="lookup"),
+        ])
+        findings, _, status = self.outcomes(call)
+        self.assertEqual(status, "FLAGGED")
+        self.assertIn("duplicate_tool_call_id", {f["code"] for f in findings})
+
     def test_integrity_detects_wrong_reference_and_event_time(self):
         call = record([
             event("t1", 1, "tool_call", tool_call_id="tc1", tool_name="payments", action="lookup"),
@@ -113,13 +131,14 @@ class AuditorTests(unittest.TestCase):
             root = Path(folder)
             sample = record([event("u1", 1, "utterance", speaker="customer", text="Hello")])
             source = root / "input.jsonl"
-            source.write_text(json.dumps(sample) + "\n\nnot-json\n", encoding="utf-8")
+            source.write_text(json.dumps(sample) + "\n\nnot-json\n" + json.dumps(sample) + "\n", encoding="utf-8")
             policy = Path("config/policies.json").resolve()
             summary = process_file(source, root / "results.json", root / "summary.json", policy)
-            self.assertEqual(summary["input_count"], 2)
-            self.assertEqual(summary["results_written"], 2)
-            self.assertEqual(summary["counts_by_status"]["PROCESSING_ERROR"], 1)
-            self.assertEqual(len(json.loads((root / "results.json").read_text(encoding="utf-8"))), 2)
+            self.assertEqual(summary["input_count"], 3)
+            self.assertEqual(summary["results_written"], 3)
+            self.assertEqual(summary["counts_by_status"]["PROCESSING_ERROR"], 2)
+            self.assertEqual(len(summary["input_errors"]), 2)
+            self.assertEqual(len(json.loads((root / "results.json").read_text(encoding="utf-8"))), 3)
 
 
 if __name__ == "__main__":
