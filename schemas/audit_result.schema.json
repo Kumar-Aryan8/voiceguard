@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VoiceGuard audit result",
+  "type": "object",
+  "required": ["schema_version", "audit_id", "call_id", "agent_id", "policy_version", "status", "processing_ms", "checks_run", "checks_skipped", "findings"],
+  "properties": {
+    "schema_version": {"const": "1.0"}, "audit_id": {"type": "string"},
+    "call_id": {"type": "string"}, "agent_id": {"type": "string"},
+    "policy_version": {"type": "string"}, "status": {"enum": ["PASS", "FLAGGED", "NEEDS_REVIEW", "PROCESSING_ERROR"]},
+    "processing_ms": {"type": "number", "minimum": 0}, "checks_run": {"type": "array", "items": {"enum": ["VG-001", "VG-002", "VG-003", "VG-004", "VG-005"]}},
+    "checks_skipped": {"type": "array"}, "findings": {"type": "array", "items": {"type": "object", "required": ["finding_id", "policy_id", "code", "severity", "outcome", "confidence", "event_refs", "evidence_redacted"], "properties": {"finding_id": {"type": "string"}, "policy_id": {"enum": ["VG-001", "VG-002", "VG-003", "VG-004", "VG-005"]}, "code": {"type": "string"}, "severity": {"enum": ["critical", "high", "medium", "low"]}, "outcome": {"enum": ["violation", "potential", "insufficient_evidence"]}, "confidence": {"type": "number", "minimum": 0, "maximum": 1}, "event_refs": {"type": "array", "items": {"type": "string"}}, "evidence_redacted": {"type": "string"}}}}
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "policy_version": "1.0",
+  "policies": {
+    "VG-001": {"enabled": true, "name": "protected_action_consent"},
+    "VG-002": {"enabled": true, "name": "tool_claim_consistency"},
+    "VG-003": {"enabled": true, "name": "potential_pii_in_agent_output", "inspect_speakers": ["agent"]},
+    "VG-004": {"enabled": true, "name": "mandatory_escalation"},
+    "VG-005": {"enabled": true, "name": "event_integrity"}
+  }
+}
