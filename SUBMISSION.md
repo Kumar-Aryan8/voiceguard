@@ -4,7 +4,7 @@
 
 **Repository:** https://github.com/Kumar-Aryan8/voiceguard
 
-**Target code commit:** Record the full SHA of the implementation commit when this branch is finalized.
+**Target code commit:** `37da254a52f1f5366897d7b324ae204213353a1b` (implementation; this report's commit follows)
 
 ## 1. Problem definition
 
