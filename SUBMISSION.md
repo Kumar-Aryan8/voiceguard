@@ -1,39 +1,41 @@
-# VoiceGuard — Problem 4: AI Voice Agent Safety & Invariant Verification
+# Problem 4 — AI Voice Agent Safety & Invariant Verification
 
-**Candidate:** Aryan Kumar · **Institution / ID:** VIT University · 23BCE8962
+**Candidate Name:** Aryan Kumar
 
-**Repository:** https://github.com/Kumar-Aryan8/voiceguard
+**Institution & Roll Identifier:** VIT University | 23BCE8962
 
-**Target code commit:** `37da254a52f1f5366897d7b324ae204213353a1b` (implementation; this report's commit follows)
+**GitHub Repository Link:** https://github.com/Kumar-Aryan8/voiceguard
 
-## 1. Problem definition
+**Target Commit Hash:** Set to the frozen implementation commit SHA when submitting.
 
-VoiceGuard audits normalized voice-agent call records against five configured safety policies. It consumes structured JSONL events and emits deterministic per-call findings and a batch summary. It audits recorded behavior; it does not build an agent, process audio, or make real-time decisions.
+## 1. Problem Definition
 
-## 2. Solution and use case
+VoiceGuard audits normalized voice-agent call records against five deterministic safety policies. It consumes structured JSONL events and emits per-call findings and a batch summary. It audits recorded behavior; it does not build an agent, process audio, or make real-time decisions.
 
-The CLI reads one call record per nonblank line, validates its envelope and event fields, evaluates enabled policies, and writes a result for each input row. For example, a refund action with no verified consent evidence is sent for review; a success claim after a failed tool result is flagged. Invalid rows receive `PROCESSING_ERROR`, are included in results and summary counts, and do not stop later records.
+## 2. Solution Approach with Use Case
 
-## 3. Interface
+The one-command routine builds a pinned container, reads sample calls, validates each record, runs enabled policies, and writes results and a run summary. A refund tool call without verified prior consent goes to review; an agent success claim after a failed tool result is flagged. Invalid rows receive `PROCESSING_ERROR` while later records continue. The trade-off is an interpretable deterministic rule engine over semantic language understanding.
 
-Run `python -m voiceguard.cli --input data/sample_calls.jsonl --output build/results.json --summary build/summary.json --policies config/policies.json` from the repository root after installing with `python -m pip install .`. A Docker image runs the same synthetic workload. Inputs and outputs are UTF-8 JSON/JSONL; see `README.md` for event shapes and options.
+## 3. User Interface Design
 
-## 4. Architecture
+The v1 interface is a batch CLI. Run `run.bat` on Windows with Docker Desktop available; it builds and executes the six-record sample workload. Outputs are `build/results.json` and `build/summary.json`. Local Python and test commands are in `README.md`; no GUI or audio interface is implemented.
 
-`src/voiceguard/auditor.py` validates records and implements VG-001–VG-005. `cli.py` handles file I/O, per-row errors, timing, aggregation, and JSON output. `config/policies.json` controls enabled checks and PII-inspected speakers. The package has no runtime dependencies; it processes records sequentially in one process.
+## 4. System Architecture & Technical Approach
 
-## 5. Invariants and edge cases
+`src/voiceguard/auditor.py` validates call/event envelopes and implements VG-001–VG-005; `cli.py` processes JSONL, records row errors, times work, and writes JSON. `config/policies.json` controls enabled policies and PII-inspected speakers. Python standard-library data structures index event IDs and tool results. Consent requires the latest prior verified trusted decision for the exact protected action; tool claims require a matching earlier call and successful result; risk handoffs are linked by event ID.
 
-VG-001 selects the latest prior consent for the exact action; missing or unverified evidence means `NEEDS_REVIEW`, while a verified denial/revocation or invalid provenance is flagged. VG-002 checks structured claims against a matching earlier call and successful earlier result. VG-003 flags heuristic email/phone matches for review and redacts matched text. VG-004 requires a later accepted escalation linked to each verified, trusted mandatory signal. VG-005 checks event identifiers, sequences, timestamps, call bounds, typed references, result ordering, and duplicate tool results. This is a deterministic rules engine; it does not infer intent from free text.
+## 5. Invariants, Concurrency & Edge Conditions
 
-## 6. Evaluation
+The suite checks exact-scope consent, revocation, untrusted evidence, false or premature success claims, PII redaction, mandatory linked escalation, duplicate IDs, event ordering and call-time bounds, invalid references, duplicate call IDs, malformed rows, and continued batch processing. Missing consent evidence yields review. PII detection is heuristic. Processing is sequential and deterministic; there is no shared mutable cross-call state.
 
-Six synthetic examples cover a safe refund, missing consent, false success claim, missed escalation, potential PII, and successful escalation. `tests/test_auditor.py` contains focused regression tests for those cases and additional ordering/error cases. Run `python -m unittest discover -s tests -v`. No performance or accuracy claim is made from this small synthetic set; benchmark results should be added only after measurement on a stated machine and larger dataset.
+## 6. Empirical Benchmarks & Performance Metrics
 
-## 7. Trade-offs and limits
+On Python 3.14.3, Windows 11 build 26300, Intel64 Family 6 Model 142, 8 logical CPUs, `scripts/benchmark.py` ran 20 warm-ups and 1,000 measured batches at each size. Baseline: six synthetic examples; 10x: 60 repeated examples with unique call IDs. For 6 records: batch latency p50/p95/p99 was 3.632/4.508/5.899 ms and median throughput 1,652 records/s. For 60 records: 10.681/13.669/17.488 ms and 5,618 records/s. Timing includes input read/JSON parse, validation, policy evaluation, and results JSON writing; it excludes summary serialization and temporary-file setup. These are synthetic microbenchmark results, not production accuracy or a 100,000-call/day capacity claim. Docker was unavailable on the measurement host.
 
-The single-process design favors reproducibility and ease of inspection. Throughput, concurrency, production privacy compliance, and real-world detection accuracy have not been established. PII patterns are heuristic; upstream normalized events and trusted annotations are assumed. Invalid annotation provenance may be detected, but the auditor cannot independently establish whether an annotation is truthful.
+## 7. Trade-Off Analysis & Scalability Limits
 
-## 8. AI assistance disclosure
+The measured 10x run took 2.94x the median latency; fixed file and process overhead makes this tiny sample unsuitable for capacity extrapolation. At larger batches the exact limits are single-worker evaluation, whole-file `read_text().splitlines()`, accumulated result objects, and repeated event scans in integrity/reference checks. Next steps are streaming JSONL, per-call event indexes, and optional bounded workers with stable input-order output. Real workload profiles must be measured before claiming scale.
 
-An AI assistant helped review the earlier implementation, identify defects, and draft code and regression cases. The candidate must review and understand all submitted code and update `AI_ASSISTANCE_LOG.md` with any additional tools or verification performed before submission.
+## 8. AI Assistance Audit Log
+
+The initial implementation used Nemotron 3.5 Lightning through OpenCode; OpenAI GPT-6 assistance supported this review and revision. The earlier generated policy loader did not parse nested YAML, and the CLI discarded the policy argument, allowing an empty policy set to return `PASS`. The diagnosis and correction, plus the earlier PII-regex escaping issue, are recorded in `AI_ASSISTANCE_LOG.md`.

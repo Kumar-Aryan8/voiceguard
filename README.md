@@ -4,7 +4,17 @@ VoiceGuard audits **normalized voice-agent event records** against five determin
 
 ## Run it
 
-Requires Python 3.10 or newer and has no runtime dependencies.
+The project has no runtime dependencies. The single-command evaluation routine uses Docker.
+
+```powershell
+run.bat
+```
+
+It builds the pinned container, audits the six bundled sample records, and writes `build/results.json` and `build/summary.json`. It completes the container build and execution as one command. Docker Desktop must be running.
+
+The image pins Python 3.14.10 to the Linux/AMD64 image digest in `Dockerfile`; the build backend is pinned to setuptools 84.2.1. The application itself uses only the Python standard library.
+
+For local development without Docker, Python 3.10 or newer is required:
 
 ```powershell
 python -m venv .venv
@@ -15,12 +25,14 @@ voiceguard --input data/sample_calls.jsonl --output build/results.json --summary
 
 On macOS/Linux, activate with `source .venv/bin/activate`. To run without installation from the repository root, set `PYTHONPATH=src` (PowerShell: `$env:PYTHONPATH='src'`) and run `python -m voiceguard.cli` with the same arguments.
 
-Docker:
+To build and run Docker manually:
 
 ```sh
 docker build -t voiceguard .
 docker run --rm -v "$(pwd)/build:/app/build" voiceguard
 ```
+
+Run the invariant tests with `run_test.bat` on Windows or `python -m unittest discover -s tests -v` after setting `PYTHONPATH=src`. Reproduce the 1x and 10x synthetic microbenchmarks with `python scripts/benchmark.py`.
 
 The default command audits the six synthetic records under `data/` and writes results and a summary under `build/`.
 
@@ -50,5 +62,6 @@ The input is assumed to be correctly normalized and annotated. Safety findings d
 - `config/policies.json`: enabled policy configuration
 - `data/sample_calls.jsonl`: six synthetic examples
 - `tests/`: focused unit tests for policy and integrity outcomes
+- `scripts/benchmark.py`: repeated 1x / 10x synthetic batch microbenchmark
 - `SUBMISSION.md`: concise assignment report
 - `AI_ASSISTANCE_LOG.md`: AI use disclosure

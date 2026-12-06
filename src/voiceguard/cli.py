@@ -31,6 +31,7 @@ def process_file(input_path: Path, output_path: Path, summary_path: Path,
     results: list[dict[str, Any]] = []
     errors: list[dict[str, Any]] = []
     nonblank = 0
+    seen_call_ids: set[str] = set()
     for line_number, raw in enumerate(input_path.read_text(encoding="utf-8").splitlines(), 1):
         if not raw.strip():
             continue
@@ -41,6 +42,9 @@ def process_file(input_path: Path, output_path: Path, summary_path: Path,
             ok, reason = validate_call_record(record)
             if not ok:
                 raise ValueError(reason or "invalid record")
+            if record["call_id"] in seen_call_ids:
+                raise ValueError(f"duplicate call_id in input: {record['call_id']}")
+            seen_call_ids.add(record["call_id"])
             findings, checks = engine.evaluate(record)
             duration = (perf_counter() - item_start) * 1000
             results.append({
